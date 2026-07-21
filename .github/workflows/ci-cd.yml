@@ -37,6 +37,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - run: bun install --frozen-lockfile
       - name: Explain missing deployment credential
         if: env.PRISMA_SERVICE_TOKEN == ''
         run: |
