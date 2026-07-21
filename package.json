@@ -1,0 +1,19 @@
+{
+  "name": "yolkbook-egg-business-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Egg sales and expense tracker with PostgreSQL persistence",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}

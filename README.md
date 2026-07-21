@@ -1,0 +1,26 @@
+# Yolkbook
+
+Yolkbook is a small egg-sales tracker with a PostgreSQL persistence layer. When deployed, every sale and expense is saved in the database and visible from any device.
+
+## Run locally
+
+1. Install Node.js 20+ and PostgreSQL.
+2. Copy `.env.example` to `.env`, then set `DATABASE_URL` to your Prisma Postgres **pooled** connection string.
+3. Run `npm install` and then `npm start`.
+4. Open `http://localhost:3000`.
+
+## Database migrations
+
+Yolkbook applies ordered migrations automatically at startup. Applied migration IDs are recorded in `yolkbook_schema_migrations`.
+
+To change the database safely, add a new numbered module under `server/migrations/` and register it in `server/migrations/index.js`. Never edit an already-applied migration; create the next migration instead.
+
+## Deploy to Prisma Compute
+
+1. Create your Prisma Postgres database in the Prisma Console. Under **Connect to your database**, generate a connection string and copy the **pooled** URL (`pooled.db.prisma.io`); Prisma recommends the pooled URL for normal application traffic.
+2. Authenticate with `bunx @prisma/cli@latest auth login`.
+3. Deploy with `bunx @prisma/cli@latest app deploy --framework bun --entry server.js`. Select your project when prompted.
+
+Prisma Compute wires the project primary database into the first deployment. The application applies pending database migrations at startup.
+
+Use the hosted URL (or `http://localhost:3000`) for cross-device access.
