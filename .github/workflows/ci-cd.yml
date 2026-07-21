@@ -32,7 +32,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PRISMA_SERVICE_TOKEN: ${{ secrets.PRISMA_SERVICE_TOKEN }}
-      PRISMA_PROJECT_ID: proj_cmrp8l8a90ysx1adzxsmi4waw
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -46,7 +45,7 @@ jobs:
         if: env.PRISMA_SERVICE_TOKEN != ''
         run: >
           bunx @prisma/cli@latest app deploy
-          --project "$PRISMA_PROJECT_ID"
+          --project proj_cmrp8l8a90ysx1adzxsmi4waw
           --app yolkbook-egg-business-tracker
           --branch main
           --framework bun
