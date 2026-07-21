@@ -1,0 +1,57 @@
+name: CI and production deployment
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yolkbook-production
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun test
+
+  deploy:
+    name: Deploy production
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      PRISMA_SERVICE_TOKEN: ${{ secrets.PRISMA_SERVICE_TOKEN }}
+      PRISMA_PROJECT_ID: proj_cmrp8l8a90ysx1adzxsmi4waw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Explain missing deployment credential
+        if: env.PRISMA_SERVICE_TOKEN == ''
+        run: |
+          echo "Deployment skipped: add the PRISMA_SERVICE_TOKEN repository secret to enable production deploys." >> "$GITHUB_STEP_SUMMARY"
+      - name: Deploy to Prisma Compute
+        if: env.PRISMA_SERVICE_TOKEN != ''
+        run: >
+          bunx @prisma/cli@latest app deploy
+          --project "$PRISMA_PROJECT_ID"
+          --app yolkbook-egg-business-tracker
+          --branch main
+          --framework bun
+          --entry server.js
+          --prod
+          --yes
+          --no-interactive
+          --json

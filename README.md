@@ -24,3 +24,15 @@ To change the database safely, add a new numbered module under `server/migration
 Prisma Compute wires the project primary database into the first deployment. The application applies pending database migrations at startup.
 
 Use the hosted URL (or `http://localhost:3000`) for cross-device access.
+
+## Continuous integration and deployment
+
+GitHub Actions runs the test suite on every pull request and every push. A successful push to `main` then deploys production to Prisma Compute.
+
+To enable deployments, create a Prisma service token in **Prisma Console → Workspace settings → Service Tokens**, then add it to GitHub as the repository secret named `PRISMA_SERVICE_TOKEN`:
+
+1. Open the repository's **Settings → Secrets and variables → Actions**.
+2. Create a **New repository secret** named `PRISMA_SERVICE_TOKEN`.
+3. Paste the Prisma service token and save it.
+
+The token is encrypted by GitHub and never committed to this repository. Once added, use **Actions → CI and production deployment → Run workflow** for the first deployment, or push to `main`.
