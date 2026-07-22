@@ -2,15 +2,27 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import { readFileSync } from 'node:fs';
 
-// Read browser assets from disk so both Node (local development) and Bun
-// (Prisma Compute) can serve exactly the same application.
-const textAsset = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const indexHtml = textAsset('./index.html');
-const styles = textAsset('./styles.css');
-const mobileStyles = textAsset('./mobile.css');
-const favicon = textAsset('./favicon.svg');
-const clientScript = textAsset('./app.js');
-const domainScript = textAsset('./client/domain.js');
+// Bun inlines these static text imports into the Prisma Compute bundle. Node
+// uses the source files directly during local development and tests.
+const sourceTextAsset = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const bundledAssets = typeof Bun === 'undefined' ? null : await Promise.all([
+  import('./index.html', { with:{ type:'text' } }),
+  import('./styles.css', { with:{ type:'text' } }),
+  import('./mobile.css', { with:{ type:'text' } }),
+  import('./favicon.svg', { with:{ type:'text' } }),
+  import('./app.js', { with:{ type:'text' } }),
+  import('./client/domain.js', { with:{ type:'text' } })
+]);
+const [indexHtml,styles,mobileStyles,favicon,clientScript,domainScript] = bundledAssets
+  ? bundledAssets.map(asset => asset.default)
+  : [
+      sourceTextAsset('./index.html'),
+      sourceTextAsset('./styles.css'),
+      sourceTextAsset('./mobile.css'),
+      sourceTextAsset('./favicon.svg'),
+      sourceTextAsset('./app.js'),
+      sourceTextAsset('./client/domain.js')
+    ];
 import { initialiseDatabase,pool } from './server/database.js';
 import { admin,auth,branchDto,ready,sign,system,userDto } from './server/security.js';
 import { allocateFifo,EGGS_PER_CRATE,saleEggs } from './server/inventory.js';
