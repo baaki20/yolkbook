@@ -8,6 +8,7 @@ const textAsset = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const indexHtml = textAsset('./index.html');
 const styles = textAsset('./styles.css');
 const mobileStyles = textAsset('./mobile.css');
+const favicon = textAsset('./favicon.svg');
 const clientScript = textAsset('./app.js');
 const domainScript = textAsset('./client/domain.js');
 import { initialiseDatabase,pool } from './server/database.js';
@@ -347,6 +348,7 @@ app.delete('/api/records/:id', ready, async (req,res,next) => { try {
 const noCache=(res,type,body)=>res.set('Cache-Control','no-store, max-age=0').type(type).send(body);
 app.get('/styles.css',(_req,res)=>noCache(res,'text/css',styles));
 app.get('/mobile.css',(_req,res)=>noCache(res,'text/css',mobileStyles));
+app.get('/favicon.svg',(_req,res)=>noCache(res,'image/svg+xml',favicon));
 app.get('/app.js',(_req,res)=>noCache(res,'application/javascript',clientScript));
 app.get('/client/domain.js',(_req,res)=>noCache(res,'application/javascript',domainScript));
 app.get('*',(_req,res)=>noCache(res,'html',indexHtml));
