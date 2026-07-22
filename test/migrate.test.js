@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { applyMigrations, validateMigrations } from '../server/migrate.js';
 import * as userProfiles from '../server/migrations/002_user_profiles.js';
 import * as inventoryLotsAndPrices from '../server/migrations/003_inventory_lots_and_prices.js';
+import * as salespersonRemittances from '../server/migrations/004_salesperson_remittances.js';
 
 function fakePool(applied = []) {
   const queries = [];
@@ -45,4 +46,13 @@ test('inventory migration adds batch pricing and FIFO allocation tables', async 
   assert.match(sql.join('\n'),/yolkbook_inventory_lots/);
   assert.match(sql.join('\n'),/yolkbook_sale_allocations/);
   assert.match(sql.join('\n'),/yolkbook_price_settings/);
+});
+
+test('remittance migration adds an indexed cash-handover ledger', async () => {
+  const sql=[];
+  await salespersonRemittances.up({query:async statement=>sql.push(statement)});
+  assert.equal(salespersonRemittances.id,'004_salesperson_remittances');
+  assert.match(sql.join('\n'),/yolkbook_remittances/);
+  assert.match(sql.join('\n'),/CHECK\(amount > 0\)/);
+  assert.match(sql.join('\n'),/yolkbook_remittances_salesperson_time/);
 });
