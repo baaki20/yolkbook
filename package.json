@@ -5,8 +5,8 @@
   "description": "Egg sales and expense tracker with PostgreSQL persistence",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "node --env-file=.env server.js",
+    "dev": "node --env-file=.env --watch --watch-path=server.js --watch-path=server --watch-path=app.js --watch-path=client --watch-path=index.html --watch-path=styles.css --watch-path=mobile.css server.js",
     "test": "node --test"
   },
   "engines": { "node": ">=20" },
