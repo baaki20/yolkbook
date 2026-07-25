@@ -7,7 +7,11 @@
   "scripts": {
     "start": "node --env-file=.env server.js",
     "dev": "node --env-file=.env --watch --watch-path=server.js --watch-path=server --watch-path=app.js --watch-path=client --watch-path=index.html --watch-path=styles.css --watch-path=mobile.css server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --env-file=.env --test --test-concurrency=1 test/postgres-integration.test.js",
+    "test:all": "npm test && npm run test:integration",
+    "validate:production": "node --env-file=.env scripts/validate-production-snapshot.js --apply-pending",
+    "seed:local": "node --env-file=.env scripts/seed-local-sample.js"
   },
   "engines": { "node": ">=20" },
   "dependencies": {
