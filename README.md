@@ -15,6 +15,14 @@ Yolkbook applies ordered migrations automatically at startup. Applied migration 
 
 To change the database safely, add a new numbered module under `server/migrations/` and register it in `server/migrations/index.js`. Never edit an already-applied migration; create the next migration instead.
 
+## Tests
+
+Run the fast unit suite with `npm test`. Run `npm run test:integration` to exercise migrations and the run/remittance APIs against a disposable schema in a **local** PostgreSQL database. It reads `TEST_DATABASE_URL` when set, otherwise the local `DATABASE_URL`, and refuses non-local hosts. The schema is created with a random name and removed after the test; no business data is used.
+
+Run both before a release with `npm run test:all`.
+
+For a production migration rehearsal, set `PRODUCTION_DATABASE_URL` alongside a local `DATABASE_URL`, then run `npm run validate:production`. It opens production in a repeatable-read, read-only transaction, copies the Yolkbook tables into a newly named local schema, and applies pending migrations only to that schema. It refuses a non-local validation target and never starts the application against production.
+
 ## Deploy to Prisma Compute
 
 1. Create your Prisma Postgres database in the Prisma Console. Under **Connect to your database**, generate a connection string and copy the **pooled** URL (`pooled.db.prisma.io`); Prisma recommends the pooled URL for normal application traffic.
