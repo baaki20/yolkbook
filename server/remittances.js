@@ -14,6 +14,11 @@ export function remittanceBalance(collected, remitted) {
   return Number((Number(collected || 0) - Number(remitted || 0)).toFixed(2));
 }
 
+export function canHoldRemittanceCustody(user, branchId, hasBranchActivity=false) {
+  if (!user) return false;
+  return user.is_system_admin ? Boolean(hasBranchActivity) : user.branch_id === branchId;
+}
+
 export function remittanceDto(row) {
   return {
     id: row.id,
@@ -22,6 +27,7 @@ export function remittanceDto(row) {
     custodianEmail: row.custodian_email,
     branchId: row.branch_id,
     branchName: row.branch_name,
+    runId: row.run_id,
     amount: Number(row.amount),
     method: row.method,
     note: row.note || '',

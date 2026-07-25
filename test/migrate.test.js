@@ -4,6 +4,9 @@ import { applyMigrations, validateMigrations } from '../server/migrate.js';
 import * as userProfiles from '../server/migrations/002_user_profiles.js';
 import * as inventoryLotsAndPrices from '../server/migrations/003_inventory_lots_and_prices.js';
 import * as salespersonRemittances from '../server/migrations/004_salesperson_remittances.js';
+import * as stockHandlingTarget from '../server/migrations/005_stock_handling_target.js';
+import * as branchStockRuns from '../server/migrations/006_branch_stock_runs.js';
+import * as caseInsensitiveBranchNames from '../server/migrations/007_case_insensitive_branch_names.js';
 
 function fakePool(applied = []) {
   const queries = [];
@@ -55,4 +58,30 @@ test('remittance migration adds an indexed cash-handover ledger', async () => {
   assert.match(sql.join('\n'),/yolkbook_remittances/);
   assert.match(sql.join('\n'),/CHECK\(amount > 0\)/);
   assert.match(sql.join('\n'),/yolkbook_remittances_salesperson_time/);
+});
+
+test('stock-handling migration adds a configurable per-crate audit target', async () => {
+  const sql=[];
+  await stockHandlingTarget.up({query:async statement=>sql.push(statement)});
+  assert.equal(stockHandlingTarget.id,'005_stock_handling_target');
+  assert.match(sql.join('\n'),/stock_handling_per_crate/);
+  assert.match(sql.join('\n'),/DEFAULT 10/);
+});
+
+test('branch-run migration creates isolated stock cycles and write-off allocations', async () => {
+  const sql=[];
+  await branchStockRuns.up({query:async statement=>{sql.push(statement);return {rows:[]}}});
+  assert.equal(branchStockRuns.id,'006_branch_stock_runs');
+  assert.match(sql.join('\n'),/yolkbook_branch_runs/);
+  assert.match(sql.join('\n'),/run_id UUID/);
+  assert.match(sql.join('\n'),/yolkbook_stock_writeoffs/);
+  assert.match(sql.join('\n'),/yolkbook_stock_writeoff_allocations/);
+});
+
+test('branch-name migration keeps legacy data and then enforces case-insensitive uniqueness', async () => {
+  const sql=[];
+  await caseInsensitiveBranchNames.up({query:async statement=>{sql.push(statement);return {rows:[]}}});
+  assert.equal(caseInsensitiveBranchNames.id,'007_case_insensitive_branch_names');
+  assert.match(sql.join('\n'),/yolkbook_branches_name_case_insensitive/);
+  assert.match(sql.join('\n'),/lower\(btrim\(name\)\)/);
 });
