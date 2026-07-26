@@ -135,16 +135,21 @@ async function custodyTotals(salespersonId, branchId, runId, excludedRemittanceI
 }
 
 async function requireCustodian(custodianId, branchId, runId, db=pool) {
-  const { rows:[custodian] }=await db.query('SELECT u.* FROM yolkbook_users u JOIN yolkbook_branches b ON b.id=$2 WHERE u.id=$1',[custodianId,branchId]);
+  const database=db||pool;
+  const { rows:[custodian] }=await database.query('SELECT u.* FROM yolkbook_users u JOIN yolkbook_branches b ON b.id=$2 WHERE u.id=$1',[custodianId,branchId]);
   if(!custodian) throw Object.assign(new Error('Choose a valid team member and branch.'),{status:400});
-  const {rows:[activity]}=custodian.is_system_admin ? await db.query(`
-    SELECT EXISTS(
-      SELECT 1 FROM yolkbook_records
-      WHERE record->>'type'='sale' AND record->>'sellerId'=$1 AND record->>'branchId'=$2 AND run_id=$3::uuid
-      UNION ALL
-      SELECT 1 FROM yolkbook_remittances WHERE salesperson_id=$1::uuid AND branch_id=$2::uuid AND run_id=$3::uuid
-    ) has_branch_activity`,[custodianId,branchId,runId]) : [{has_branch_activity:true}];
-  if(!canHoldRemittanceCustody(custodian,branchId,activity.has_branch_activity)) {
+  let hasBranchActivity=true;
+  if(custodian.is_system_admin) {
+    const {rows:[activity]}=await database.query(`
+      SELECT EXISTS(
+        SELECT 1 FROM yolkbook_records
+        WHERE record->>'type'='sale' AND record->>'sellerId'=$1 AND record->>'branchId'=$2 AND run_id=$3::uuid
+        UNION ALL
+        SELECT 1 FROM yolkbook_remittances WHERE salesperson_id=$1::uuid AND branch_id=$2::uuid AND run_id=$3::uuid
+      ) has_branch_activity`,[custodianId,branchId,runId]);
+    hasBranchActivity=Boolean(activity?.has_branch_activity);
+  }
+  if(!canHoldRemittanceCustody(custodian,branchId,hasBranchActivity)) {
     const message=custodian.is_system_admin ? 'This system manager has no sales or handovers in the selected branch.' : 'This team member is not assigned to the selected branch.';
     throw Object.assign(new Error(message),{status:400});
   }

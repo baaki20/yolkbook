@@ -225,11 +225,19 @@ test('run, write-off, and remittance endpoints enforce the production accounting
     assert.equal(concurrentBranch.status,201);
     assert.equal((await jsonRequest(api.baseUrl,`/api/branches/${concurrentBranch.body.id}/runs`,{method:'POST',token})).status,201);
     assert.equal((await jsonRequest(api.baseUrl,`/api/branches/${concurrentBranch.body.id}/stock`,{method:'POST',token,body:{crates:1,cost:50,note:'Concurrent test stock',cratePrice:65,singleEggPrice:2.5}})).status,201);
-    assert.equal((await jsonRequest(api.baseUrl,'/api/records',{method:'POST',token,body:{id:randomUUID(),type:'sale',date,saleType:'crate',quantity:1,method:'Cash',branchId:concurrentBranch.body.id}})).status,201);
-    const concurrentAttempts=await expectedFailure(()=>Promise.all([1,2].map(()=>jsonRequest(api.baseUrl,'/api/remittances',{method:'POST',token,body:{custodianId:ownerId,branchId:concurrentBranch.body.id,amount:40,method:'Cash',remittedAt:'2026-07-25T12:00:00.000Z'}}))));
+    const salesperson=await jsonRequest(api.baseUrl,'/api/users',{method:'POST',token,body:{email:'handover-member@example.test',fullName:'Handover member',phone:'0240000000',password:'temporary-password',role:'salesperson',branchId:concurrentBranch.body.id}});
+    assert.equal(salesperson.status,201);
+    const salespersonLogin=await jsonRequest(api.baseUrl,'/api/auth/login',{method:'POST',body:{email:'handover-member@example.test',password:'temporary-password'}});
+    assert.equal(salespersonLogin.status,200);
+    assert.equal((await jsonRequest(api.baseUrl,'/api/auth/change-password',{method:'POST',token:salespersonLogin.body.token,body:{currentPassword:'temporary-password',newPassword:'member-password'}})).status,200);
+    const salespersonToken=(await jsonRequest(api.baseUrl,'/api/auth/login',{method:'POST',body:{email:'handover-member@example.test',password:'member-password'}})).body.token;
+    assert.equal((await jsonRequest(api.baseUrl,'/api/records',{method:'POST',token:salespersonToken,body:{id:randomUUID(),type:'sale',date,saleType:'crate',quantity:1,method:'Cash'}})).status,201);
+    const memberRemittance=await jsonRequest(api.baseUrl,'/api/remittances',{method:'POST',token,body:{custodianId:salesperson.body.id,branchId:concurrentBranch.body.id,amount:20,method:'Cash',remittedAt:'2026-07-25T12:00:00.000Z'}});
+    assert.equal(memberRemittance.status,201);
+    const concurrentAttempts=await expectedFailure(()=>Promise.all([1,2].map(()=>jsonRequest(api.baseUrl,'/api/remittances',{method:'POST',token,body:{custodianId:salesperson.body.id,branchId:concurrentBranch.body.id,amount:40,method:'Cash',remittedAt:'2026-07-25T12:00:00.000Z'}}))));
     assert.deepEqual(concurrentAttempts.map(item=>item.status).sort((a,b)=>a-b),[201,400]);
     const {rows:[total]}=await sandbox.pool.query('SELECT COALESCE(SUM(amount),0) amount FROM yolkbook_remittances WHERE branch_id=$1',[concurrentBranch.body.id]);
-    assert.equal(amount(total.amount),40);
+    assert.equal(amount(total.amount),60);
 
     const uniqueBranch=await jsonRequest(api.baseUrl,'/api/branches',{method:'POST',token,body:{name:'Warehouse'}});
     assert.equal(uniqueBranch.status,201);
